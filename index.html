@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 集团预实分析仪表盘</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --vc-1:#1664FF; --vc-2:#1AC6FF; --vc-3:#FF8A00; --vc-4:#3CC780;
+  --vc-5:#7442D4; --vc-6:#FFC400; --vc-7:#304D77; --vc-8:#B48DEB;
+  --vc-9:#009488; --vc-10:#FF7DDA;
+  --c-up:#3CC780; --c-down:#FF8A00; --c-warn:#FFC400; --c-neg:#F53F3F;
+  /* Light */
+  --bg:#F5F5F7; --bg-surface:#FFFFFF; --bg-hover:#F0F0F2;
+  --border:rgba(0,0,0,0.08); --border-mid:rgba(0,0,0,0.12);
+  --text-1:#1D1D1F; --text-2:#424245; --text-3:#515154; --text-4:#86868B;
+  --shadow-sm:none; --shadow-md:none; --card-border:transparent;
+  --nav-bg:rgba(245,245,247,0.88);
+  --ct-active-bg:#FFFFFF;
+  --chart-grid:rgba(0,0,0,0.05); --chart-axis:rgba(0,0,0,0.15); --chart-label:#515154;
+  --tooltip-bg:#FFFFFF; --tooltip-border:rgba(0,0,0,0.1);
+}
+[data-theme="dark"] {
+  --bg:#000; --bg-surface:#1C1C1E; --bg-hover:#2C2C2E;
+  --border:rgba(255,255,255,0.08); --border-mid:rgba(255,255,255,0.12);
+  --text-1:#F5F5F7; --text-2:#EBEBF0; --text-3:#8E8E93; --text-4:#636366;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.3); --shadow-md:0 4px 24px rgba(0,0,0,0.5);
+  --card-border:rgba(255,255,255,0.08); --nav-bg:rgba(28,28,30,0.88);
+  --ct-active-bg:#3A3A3C;
+  --chart-grid:rgba(255,255,255,0.05); --chart-axis:rgba(255,255,255,0.15); --chart-label:#8E8E93;
+  --tooltip-bg:#2C2C2E; --tooltip-border:rgba(255,255,255,0.1);
+  --vc-1:#4080FF; --vc-2:#46D1FF; --vc-3:#FF9F2E; --vc-4:#52D98A;
+  --vc-5:#9567E0; --vc-6:#FFCF33; --vc-7:#5A7EA8; --vc-8:#C4A6F0;
+  --vc-9:#1AADA0; --vc-10:#FF96E3;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:14px}
+body{font-family:-apple-system,'SF Pro Display','Inter','PingFang SC',sans-serif;background:var(--bg);color:var(--text-1);min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:200;height:52px;background:var(--nav-bg);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 28px;transition:background .3s,border-color .3s}
+.nav-logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.nav-logo svg{width:28px;height:28px;border-radius:6px}
+.nav-brand{font-size:14px;font-weight:600;color:var(--text-1);letter-spacing:-.2px}
+.nav-sep{width:1px;height:16px;background:var(--border-mid);margin:0 4px;flex-shrink:0}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--text-3);background:var(--bg-hover);border:1px solid var(--border);border-radius:20px;padding:4px 10px}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--vc-4);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.seg-ctrl{display:flex;background:var(--bg-hover);border:1px solid var(--border);border-radius:8px;padding:2px;gap:1px}
+.seg-btn{padding:4px 12px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:500;font-family:inherit;color:var(--text-3);background:transparent;transition:all .2s}
+.seg-btn.active{background:var(--bg-surface);color:var(--text-1);box-shadow:var(--shadow-sm)}
+.theme-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .2s;color:var(--text-2)}
+.theme-btn:hover{background:var(--bg-hover)}
+/* Download dropdown */
+.dl-wrap{position:relative}
+.dl-menu{
+  display:none;position:absolute;top:calc(100% + 8px);right:0;
+  background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:10px;padding:4px;min-width:148px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.15);z-index:300;
+  animation:fadeUp .15s ease;
+}
+.dl-menu.open{display:block}
+.dl-menu-item{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:8px 11px;border-radius:7px;border:none;
+  background:transparent;color:var(--text-2);font-size:12px;
+  font-weight:500;font-family:inherit;cursor:pointer;text-align:left;
+  transition:background .15s,color .15s;
+}
+.dl-menu-item:hover{background:var(--bg-hover);color:var(--text-1)}
+
+/* ── INSIGHT BANNER ─────────────────────────────────────── */
+.insight-banner{
+  background: linear-gradient(135deg, var(--insight-bg-a) 0%, var(--insight-bg-b) 100%);
+  border:1px solid var(--insight-border);
+  border-left:3px solid var(--vc-1);
+  border-radius:14px;
+  padding:20px 24px 20px 22px;
+  margin-bottom:56px;
+  display:flex;
+  align-items:flex-start;
+  gap:0;
+  position:relative;
+  overflow:hidden;
+}
+/* subtle decorative circle */
+.insight-banner::after{
+  content:'';
+  position:absolute;
+  right:-40px;top:-40px;
+  width:160px;height:160px;
+  border-radius:50%;
+  background:radial-gradient(circle, var(--insight-glow) 0%, transparent 70%);
+  pointer-events:none;
+}
+.insight-body{flex:1;min-width:0}
+.insight-title{
+  display:flex;align-items:center;gap:8px;
+  font-size:18px;font-weight:700;color:var(--text-1);
+  letter-spacing:-.3px;margin-bottom:14px;
+}
+.insight-title-icon{
+  display:flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:7px;
+  background:rgba(64,128,255,0.14);
+  color:var(--vc-1);flex-shrink:0;
+}
+.insight-lines{display:flex;flex-direction:column;gap:7px}
+.insight-line{display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--text-2);line-height:1.65}
+.insight-line::before{content:'·';color:var(--vc-1);font-size:20px;line-height:.9;flex-shrink:0}
+.insight-line b{color:var(--text-1);font-weight:600}
+.insight-line .hi{color:var(--vc-3);font-weight:700;font-size:16px}
+.insight-line .ok{color:var(--vc-4);font-weight:700;font-size:16px}
+/* copy button */
+.insight-copy{
+  position:absolute;top:16px;right:16px;
+  display:flex;align-items:center;justify-content:center;
+  width:28px;height:28px;border-radius:6px;
+  border:1px solid var(--insight-border);background:transparent;
+  color:var(--text-3);cursor:pointer;transition:all .2s;
+}
+.insight-copy:hover{background:rgba(128,128,128,.12);color:var(--text-1)}
+.insight-copy.copied{color:var(--vc-4);border-color:var(--vc-4);background:rgba(60,199,128,.08)}
+
+/* Insight theme tokens */
+:root {
+  --insight-bg-a: #FFFFFF;
+  --insight-bg-b: #FFFFFF;
+  --insight-border: rgba(22,100,255,0.15);
+  --insight-glow: transparent;
+}
+[data-theme="dark"] {
+  --insight-bg-a: rgba(64,128,255,0.1);
+  --insight-bg-b: rgba(70,209,255,0.05);
+  --insight-border: rgba(64,128,255,0.25);
+  --insight-glow: rgba(64,128,255,0.18);
+}
+
+/* MAIN */
+.main{max-width:1320px;margin:0 auto;padding:48px 32px 64px}
+.section-header{margin-bottom:20px;margin-top:4px}
+.section-title{font-size:13px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.8px}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:64px}
+.kpi-card{background:var(--bg-surface);border:1px solid var(--card-border,transparent);border-radius:14px;padding:26px 24px 20px;box-shadow:var(--shadow-sm);transition:transform .2s,background .3s;position:relative;overflow:hidden}
+.kpi-card:hover{transform:translateY(-1px)}
+.kpi-label{font-size:12px;font-weight:500;color:var(--text-3);letter-spacing:.2px;margin-bottom:12px}
+.kpi-val{font-family:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;font-size:34px;font-weight:700;letter-spacing:-1.5px;color:var(--text-1);line-height:1;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.kpi-val span.unit{font-size:18px;font-weight:600;letter-spacing:-.3px;opacity:.4;margin-left:5px}
+.kpi-meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3)}
+.kpi-tag{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.kpi-tag.up{background:rgba(60,199,128,.12);color:var(--c-up)}
+.kpi-tag.warn{background:rgba(180,80,0,.1);color:#B45000}
+.kpi-tag.down{background:rgba(245,63,63,.1);color:var(--c-neg)}
+[data-theme="dark"] .kpi-tag.warn{background:rgba(255,196,0,.15);color:var(--c-warn)}
+.kpi-accent{position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:0 0 14px 14px}
+
+/* CHART CARD */
+.chart-row{display:grid;gap:16px;margin-bottom:64px}
+.r-main{grid-template-columns:2fr 1fr}
+.r-equal{grid-template-columns:1fr 1fr}
+.r-full{grid-template-columns:1fr}
+.card{background:var(--bg-surface);border:1px solid var(--card-border,transparent);border-radius:14px;padding:26px 28px;box-shadow:var(--shadow-sm);transition:background .3s}
+.card-head{display:flex;flex-direction:column;gap:4px;margin-bottom:22px}
+.card-head-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.card-title{font-size:18px;font-weight:600;color:var(--text-1);letter-spacing:-.3px}
+.card-sub{font-size:12px;color:var(--text-3);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-3)}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* CHART TYPE TOGGLE — mirrors .seg-ctrl style */
+.chart-ctrl{display:flex;align-items:center;gap:8px}
+.ct-group{display:flex;background:var(--bg-hover);border:1px solid var(--border);border-radius:8px;padding:2px;gap:1px}
+.ct-divider{display:none} /* no divider needed with pill style */
+.ct-btn{
+  display:flex;align-items:center;justify-content:center;
+  width:28px;height:24px;
+  border-radius:6px;border:none;cursor:pointer;
+  font-family:inherit;color:var(--text-3);
+  background:transparent;transition:all .2s;
+  position:relative;
+}
+.ct-btn:hover{color:var(--text-1)}
+.ct-btn.active{background:var(--ct-active-bg);color:var(--text-1);box-shadow:var(--shadow-sm)}
+/* tooltip */
+.ct-btn::after{
+  content:attr(data-tip);
+  position:absolute;
+  bottom:calc(100% + 7px);
+  left:50%;transform:translateX(-50%);
+  background:var(--text-1);color:var(--bg);
+  font-size:10px;font-weight:500;white-space:nowrap;
+  padding:3px 8px;border-radius:5px;
+  opacity:0;pointer-events:none;
+  transition:opacity .15s;
+  font-family:-apple-system,'SF Pro Display','Inter','PingFang SC',sans-serif;
+  z-index:100;
+}
+.ct-btn:hover::after{opacity:1}
+
+/* DRILL-DOWN breadcrumb */
+.drilldown-bar{display:none;align-items:center;gap:6px;font-size:12px;color:var(--text-3);margin-bottom:14px}
+.drilldown-bar.visible{display:flex}
+.drill-back{cursor:pointer;color:var(--vc-1);font-weight:500;display:flex;align-items:center;gap:3px}
+.drill-back:hover{text-decoration:underline}
+.drill-sep{opacity:.4}
+.drill-current{color:var(--text-1);font-weight:500}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:8px 10px;font-size:10px;font-weight:600;color:var(--text-4);letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 10px;color:var(--text-2);border-bottom:1px solid var(--border)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg-hover)}
+.tbl td:first-child{color:var(--text-1);font-weight:500}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:-.3px}
+.pct-row{display:flex;align-items:center;gap:8px}
+.pct-track{flex:1;height:3px;background:var(--border-mid);border-radius:2px;overflow:hidden;min-width:56px}
+.pct-fill{height:100%;border-radius:2px}
+.status-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+
+/* RESPONSIVE */
+@media(max-width:1024px){.kpi-row{grid-template-columns:repeat(2,1fr)}.r-main,.r-equal{grid-template-columns:1fr}}
+@media(max-width:600px){.main{padding:20px 16px 40px}.nav{padding:0 16px}.kpi-row{grid-template-columns:1fr 1fr;gap:8px}.kpi-val{font-size:22px}.insight-banner{flex-direction:column}}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.kpi-card,.card,.insight-banner{animation:fadeUp .5s ease both}
+.kpi-card:nth-child(1){animation-delay:.04s}.kpi-card:nth-child(2){animation-delay:.08s}
+.kpi-card:nth-child(3){animation-delay:.12s}.kpi-card:nth-child(4){animation-delay:.16s}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <svg width="28" height="28" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="56" height="56" rx="8" fill="white"/>
+      <path d="M21.1736 41.3556L20.7334 41.7958L19.2284 43.3021C19.1314 43.3864 19.0182 43.45 18.8957 43.4888V41.3556H21.1736Z" fill="#3057C2"/>
+      <path d="M30.7279 41.3556L28.7814 43.3021C28.6831 43.3883 28.5682 43.4535 28.4438 43.4938V41.3556H30.7279Z" fill="#3057C2"/>
+      <path d="M46.4849 35.141L38.3044 43.3203L38.3217 43.3017C38.224 43.3881 38.1095 43.4534 37.9854 43.4934V34.0849H46.0484C46.1707 34.0849 46.2903 34.1213 46.392 34.1893C46.4937 34.2573 46.573 34.354 46.6197 34.467C46.6664 34.5801 46.6786 34.7045 46.6546 34.8245C46.6306 34.9444 46.5716 35.0546 46.4849 35.141Z" fill="#3057C2"/>
+      <path d="M28.4434 12.6179V43.4935C28.3458 43.5264 28.2434 43.5432 28.1404 43.543C28.0895 43.5427 28.0386 43.5385 27.9883 43.5306L20.7328 41.7993L18.889 41.3553V14.6064C18.889 14.4676 18.9357 14.3329 19.0217 14.2239C19.1076 14.1148 19.2277 14.0379 19.3626 14.0054L27.6816 12.0169C27.7724 11.9952 27.867 11.9944 27.9581 12.0145C28.0493 12.0346 28.1348 12.0751 28.2081 12.1329C28.2814 12.1907 28.3406 12.2644 28.3814 12.3484C28.4221 12.4324 28.4433 12.5245 28.4434 12.6179Z" fill="#1ECAD3"/>
+      <path d="M18.889 29.5168V43.4911C18.7918 43.5239 18.6899 43.5406 18.5873 43.5405C18.5351 43.5402 18.483 43.5361 18.4314 43.5282L9.80822 41.4667C9.67304 41.4344 9.55267 41.3576 9.46651 41.2486C9.38036 41.1395 9.33344 41.0046 9.33334 40.8657V32.2882C9.33344 32.1492 9.38036 32.0143 9.46651 31.9053C9.55267 31.7963 9.67304 31.7194 9.80822 31.6872L18.889 29.5168Z" fill="#78DED4"/>
+      <path d="M37.9858 21.2917V43.4934C37.8877 43.5263 37.785 43.543 37.6815 43.5429C37.6314 43.5431 37.5813 43.539 37.5319 43.5305L30.2851 41.7992L28.4437 41.3552H28.4313V22.7917H28.4437L37.224 20.6894C37.3149 20.6677 37.4095 20.6669 37.5008 20.6871C37.5921 20.7073 37.6776 20.7479 37.7509 20.8058C37.8242 20.8638 37.8834 20.9376 37.9241 21.0218C37.9648 21.1059 37.9859 21.1982 37.9858 21.2917Z" fill="#3A8DDE"/>
+    </svg>
+    <span class="nav-brand">2026 集团预实分析仪表盘</span>
+    <div class="nav-sep"></div>
+    <div class="badge"><span class="badge-dot"></span>截至 <span id="today-date"></span></div>
+  </div>
+  <div class="nav-right">
+    <!-- Download dropdown -->
+    <div class="dl-wrap" id="dl-wrap">
+      <button class="theme-btn" onclick="toggleDlMenu(event)" title="下载">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>
+      <div class="dl-menu" id="dl-menu">
+        <button class="dl-menu-item" onclick="downloadCSV();closeDlMenu()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          下载原始数据
+        </button>
+        <button class="dl-menu-item" onclick="saveAsImage();closeDlMenu()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+          </svg>
+          保存为图片
+        </button>
+      </div>
+    </div>
+    <div class="seg-ctrl">
+      <button class="seg-btn active" id="btn-amount" onclick="switchView('amount')">金额</button>
+      <button class="seg-btn" id="btn-pct" onclick="switchView('pct')">百分比</button>
+    </div>
+    <button class="theme-btn" id="themeToggle" onclick="toggleTheme()" title="切换主题">
+      <span id="themeIcon">
+        <svg id="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>
+          <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/>
+          <line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+          <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
+        </svg>
+        <svg id="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </span>
+    </button>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- ① INSIGHT BANNER -->
+  <div class="insight-banner">
+    <div class="insight-body" style="padding-right:44px">
+      <div class="insight-title">
+        <span class="insight-title-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+            <path d="M9 18h6"/><path d="M10 22h4"/>
+          </svg>
+        </span>
+        核心结论 · 2026年 1–2 月
+      </div>
+      <div class="insight-lines">
+        <div class="insight-line">1–2月累计实际支出 <b> 1.65亿元 </b>，预算执行率 <span class="ok"> 91.2% </span>，整体低于预算，经营利润率维持高位 <b> 99.0% </b>，财务健康。</div>
+        <div class="insight-line"><b>税金及附加</b>是最大支出项（ 7,478万 ），实际超出预算 <span class="hi"> 32% </span>，需重点关注；<b>人力成本</b>执行率仅 <b> 81% </b>，主要受春节招聘节奏影响。</div>
+      </div>
+    </div>
+    <button class="insight-copy" id="copy-btn" onclick="copyInsight()" title="复制结论">
+      <svg id="copy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- KPI -->
+  <div class="section-header"><span class="section-title">关键指标</span></div>
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">年度预算（1-2月）</div>
+      <div class="kpi-val" id="k-budget">1.81<span class="unit">亿</span></div>
+      <div class="kpi-meta">成本及费用合计</div>
+      <div class="kpi-accent" style="background:var(--vc-1)"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">累计实际支出</div>
+      <div class="kpi-val" id="k-actual">1.65<span class="unit">亿</span></div>
+      <div class="kpi-meta">1–2月实际合计</div>
+      <div class="kpi-accent" style="background:var(--vc-4)"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">预算执行率</div>
+      <div class="kpi-val" id="k-rate">91.2<span class="unit">%</span></div>
+      <div class="kpi-meta"><span class="kpi-tag warn">▼ 低于预算 8.8%</span></div>
+      <div class="kpi-accent" style="background:var(--vc-3)"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">经营利润率</div>
+      <div class="kpi-val" id="k-margin">99.0<span class="unit">%</span></div>
+      <div class="kpi-meta"><span class="kpi-tag up">↑ 高利润率稳定</span></div>
+      <div class="kpi-accent" style="background:var(--vc-5)"></div>
+    </div>
+  </div>
+
+  <!-- ② TREND + DONUT -->
+  <div class="section-header"><span class="section-title">趋势与结构</span></div>
+  <div class="chart-row r-main">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-row">
+          <div class="card-title">月度成本趋势 · 实际 vs 预算</div>
+          <div class="chart-ctrl">
+            <div class="legend" id="trend-legend" style="margin-right:8px">
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-1)"></div>实际</div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-2);opacity:.7"></div>预算</div>
+            </div>
+            <div class="ct-group">
+            <button class="ct-btn active" id="trend-line-btn" onclick="setTrendType('line')" data-tip="折线图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </button>
+            <div class="ct-divider"></div>
+            <button class="ct-btn" id="trend-bar-btn" onclick="setTrendType('bar')" data-tip="柱状图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="4" height="18"/><rect x="10" y="8" width="4" height="13"/><rect x="17" y="12" width="4" height="9"/></svg>
+            </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-sub">主要成本科目累计，单位：万元</div>
+      </div>
+      <div id="chart-trend" style="height:300px"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-row">
+          <div class="card-title">Top 5 支出科目</div>
+          <div class="chart-ctrl">
+            <div class="ct-group">
+            <button class="ct-btn active" id="donut-pie-btn" onclick="setDonutType('pie')" data-tip="环形图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            </button>
+            <div class="ct-divider"></div>
+            <button class="ct-btn" id="donut-bar-btn" onclick="setDonutType('bar')" data-tip="横向柱图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+            </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-sub">按实际金额，1-2月合计</div>
+      </div>
+      <div id="chart-donut" style="height:300px"></div>
+    </div>
+  </div>
+
+  <!-- ③ BAR (drill-down) + TABLE -->
+  <div class="section-header"><span class="section-title">对比分析</span></div>
+  <div class="chart-row r-equal">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-row">
+          <div>
+            <div class="card-title">大类科目预算执行对比</div>
+          </div>
+          <div class="chart-ctrl">
+            <div class="legend" style="margin-right:8px">
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-1)"></div>实际（节省）</div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-3)"></div>实际（超支）</div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-1);opacity:.3"></div>预算</div>
+            </div>
+            <div class="ct-group">
+            <button class="ct-btn active" id="bar-h-btn" onclick="setBarDir('h')" data-tip="横向">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+            </button>
+            <div class="ct-divider"></div>
+            <button class="ct-btn" id="bar-v-btn" onclick="setBarDir('v')" data-tip="纵向">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="4" height="18"/><rect x="10" y="8" width="4" height="13"/><rect x="17" y="12" width="4" height="9"/></svg>
+            </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-sub" id="bar-sub">1-2月合计，万元 · 点击科目可下钻</div>
+      </div>
+      <!-- drill breadcrumb -->
+      <div class="drilldown-bar" id="drill-bar">
+        <span class="drill-back" onclick="drillUp()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          返回大类
+        </span>
+        <span class="drill-sep">›</span>
+        <span class="drill-current" id="drill-name"></span>
+      </div>
+      <div id="chart-bar" style="height:300px"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-row">
+          <div class="card-title">科目执行明细</div>
+        </div>
+        <div class="card-sub">含执行率进度条</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr>
+            <th>科目</th>
+            <th style="text-align:right">实际</th>
+            <th style="text-align:right">预算</th>
+            <th style="min-width:130px">执行率</th>
+          </tr></thead>
+          <tbody id="tbl-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ REVENUE -->
+  <div class="section-header"><span class="section-title">收入与利润</span></div>
+  <div class="chart-row r-full">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-head-row">
+          <div class="card-title">净收入 vs 成本费用 · 月度对比</div>
+          <div class="chart-ctrl">
+            <div class="legend" style="margin-right:8px">
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-4)"></div>净收入-实际</div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-4);opacity:.4"></div>净收入-预算</div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-3)"></div>成本-实际</div>
+              <div class="leg-item"><div class="leg-dot" style="background:var(--vc-3);opacity:.4"></div>成本-预算</div>
+            </div>
+            <div class="ct-group">
+            <button class="ct-btn active" id="rev-line-btn" onclick="setRevType('line')" data-tip="折线图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </button>
+            <div class="ct-divider"></div>
+            <button class="ct-btn" id="rev-bar-btn" onclick="setRevType('bar')" data-tip="柱状图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="4" height="18"/><rect x="10" y="8" width="4" height="13"/><rect x="17" y="12" width="4" height="9"/></svg>
+            </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-sub">单位：亿元 · 实线为实际，虚线为预算</div>
+      </div>
+      <div id="chart-rev" style="height:240px"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer style="border-top:1px solid var(--border);padding:20px 32px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-4);transition:border-color .3s,color .3s">
+  <span>© 2026 集团财务管理中心 · 数据来源：财务管理系统</span>
+  <span>仅供内部参考，请勿对外传播</span>
+</footer>
+
+<script>
+// ================================================================
+// DATA
+// ================================================================
+const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const costActual = [8960,7507,9200,8800,9500,10200,9800,10500,11000,10800,11200,12000];
+const costBudget = [10094,8012,9800,9500,10200,10800,10500,11200,11500,11000,11800,12500];
+
+const CATS = [
+  { name:'税金及附加',    actual:4553+2925, budget:3076+2812,
+    sub:[
+      {name:'税金及附加-内部', actual:599+229,   budget:261+249},
+      {name:'增值税',          actual:3954+2696, budget:2815+2563},
+    ]
+  },
+  { name:'人力成本',      actual:1917+2632, budget:3156+2420,
+    sub:[
+      {name:'正式人力成本', actual:1616+2434, budget:2810+1997},
+      {name:'外包与BPO',    actual:295+172,   budget:332+413},
+      {name:'实习人力',     actual:13+28,     budget:15+12},
+    ]
+  },
+  { name:'平台渠道费',    actual:808+628,   budget:1556+837,
+    sub:[
+      {name:'渠道费-外部', actual:793+614,   budget:1538+820},
+      {name:'渠道费-内部', actual:15+14,     budget:17+17},
+    ]
+  },
+  { name:'数据中心成本',  actual:635+691,   budget:1326+1047,
+    sub:[
+      {name:'基础资源',   actual:616+603,   budget:1273+972},
+      {name:'人力类费用', actual:18+89,     budget:53+75},
+    ]
+  },
+  { name:'人头相关费用',  actual:606+360,   budget:676+692,
+    sub:[
+      {name:'交通差旅', actual:184+60,   budget:270+291},
+      {name:'工位费',   actual:135+94,   budget:108+98},
+      {name:'员工福利', actual:133+135,  budget:156+145},
+      {name:'办公费',   actual:130+60,   budget:100+124},
+    ]
+  },
+  { name:'第三方服务费',  actual:40+39,     budget:77+97,
+    sub:[
+      {name:'技术服务',  actual:7+15,    budget:42+58},
+      {name:'咨询费',    actual:28+5,    budget:14+22},
+      {name:'劳务服务',  actual:2+1,     budget:13+9},
+    ]
+  },
+  { name:'商业化变现成本',actual:116+117,   budget:121+87,
+    sub:[
+      {name:'内部成本', actual:104+115,  budget:101+71},
+      {name:'外部成本', actual:12+2,     budget:20+17},
+    ]
+  },
+  { name:'市场费',        actual:339+132,   budget:133+45,
+    sub:[
+      {name:'市场费-外部', actual:326+124,  budget:93+32},
+      {name:'市场费-内部', actual:11+4,     budget:40+12},
+      {name:'综合推广费',  actual:1+5,      budget:1+1},
+    ]
+  },
+];
+
+const TOP5 = [
+  {name:'税金及附加',value:7478},
+  {name:'人力成本',  value:4549},
+  {name:'平台渠道费',value:1436},
+  {name:'数据中心成本',value:1326},
+  {name:'人头相关费用',value:966},
+];
+
+const revActual  = [10.15,7.51,9.2,8.8,9.5,10.2,9.8,10.5,11.0,10.8,11.2,12.0];
+const revBudget  = [9.96, 6.81,9.5,9.0,9.8,10.5,10.2,11.0,11.5,11.0,11.8,12.5];
+const expActual  = [0.90, 0.75,0.92,0.88,0.95,1.02,0.98,1.05,1.10,1.08,1.12,1.20];
+const expBudget  = [1.01, 0.80,0.98,0.95,1.02,1.08,1.05,1.12,1.15,1.10,1.18,1.25];
+
+// ================================================================
+// STATE
+// ================================================================
+let mode       = 'amount';
+let isDark     = true;
+let trendType  = 'line';   // 'line' | 'bar'
+let donutType  = 'pie';    // 'pie'  | 'bar'
+let barDir     = 'h';      // 'h'    | 'v'
+let revType    = 'line';   // 'line' | 'bar'
+let drillCat   = null;     // null = top level; string = drilling into this category
+
+const charts = {};
+
+function vc(n){ return getComputedStyle(document.documentElement).getPropertyValue(`--vc-${n}`).trim(); }
+
+function switchView(m){
+  mode=m;
+  document.getElementById('btn-amount').classList.toggle('active',m==='amount');
+  document.getElementById('btn-pct').classList.toggle('active',m==='pct');
+  updateAll();
+}
+
+function toggleTheme(){
+  isDark=!isDark;
+  document.documentElement.setAttribute('data-theme',isDark?'dark':'light');
+  document.getElementById('icon-sun').style.display  = isDark?'block':'none';
+  document.getElementById('icon-moon').style.display = isDark?'none':'block';
+  setTimeout(updateAll,50);
+}
+
+// chart type setters
+function setTrendType(t){
+  trendType=t;
+  ['line','bar'].forEach(x=>document.getElementById(`trend-${x}-btn`).classList.toggle('active',x===t));
+  renderTrend();
+}
+function setDonutType(t){
+  donutType=t;
+  ['pie','bar'].forEach(x=>document.getElementById(`donut-${x}-btn`).classList.toggle('active',x===t));
+  renderDonut();
+}
+function setBarDir(d){
+  barDir=d;
+  ['h','v'].forEach(x=>document.getElementById(`bar-${x}-btn`).classList.toggle('active',x===d));
+  renderBar();
+}
+function setRevType(t){
+  revType=t;
+  ['line','bar'].forEach(x=>document.getElementById(`rev-${x}-btn`).classList.toggle('active',x===t));
+  renderRev();
+}
+
+// drill-down
+function drillInto(catName){
+  drillCat = catName;
+  document.getElementById('drill-bar').classList.add('visible');
+  document.getElementById('drill-name').textContent = catName;
+  document.getElementById('bar-sub').textContent = `${catName} 子科目明细，万元`;
+  renderBar();
+}
+function drillUp(){
+  drillCat = null;
+  document.getElementById('drill-bar').classList.remove('visible');
+  document.getElementById('bar-sub').textContent = '1-2月合计，万元 · 点击科目可下钻';
+  renderBar();
+}
+
+// ================================================================
+// TOOLTIP / AXIS helpers
+// ================================================================
+function tooltipStyle(){
+  const cs = getComputedStyle(document.documentElement);
+  return {
+    bg: cs.getPropertyValue('--tooltip-bg').trim(),
+    bc: cs.getPropertyValue('--tooltip-border').trim(),
+    tc: cs.getPropertyValue('--text-1').trim(),
+    t2: cs.getPropertyValue('--text-3').trim(),
+  };
+}
+function baseTooltip(){
+  const s=tooltipStyle();
+  return {
+    backgroundColor:s.bg, borderColor:s.bc, borderWidth:1,
+    textStyle:{color:s.tc,fontSize:12,fontFamily:'inherit'},
+    extraCssText:'border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:10px 14px',
+  };
+}
+function axisStyle(){
+  const cs=getComputedStyle(document.documentElement);
+  return {
+    axisLine:{lineStyle:{color:cs.getPropertyValue('--chart-axis').trim()}},
+    splitLine:{lineStyle:{color:cs.getPropertyValue('--chart-grid').trim(),type:'dashed'}},
+    axisLabel:{color:cs.getPropertyValue('--chart-label').trim(),fontSize:11,fontFamily:'inherit'},
+    axisTick:{show:false},
+  };
+}
+
+// ================================================================
+// TREND CHART
+// ================================================================
+function initTrend(){
+  charts.trend=echarts.init(document.getElementById('chart-trend'),null,{renderer:'canvas'});
+  window.addEventListener('resize',()=>charts.trend.resize());
+}
+function renderTrend(){
+  const isPct=mode==='pct';
+  const ax=axisStyle();
+  const aData=isPct?costActual.map((a,i)=>+((a/costBudget[i])*100).toFixed(1)):costActual;
+  const bData=isPct?costBudget.map(()=>100):costBudget;
+  const t2=tooltipStyle().t2, tc=tooltipStyle().tc;
+
+  const makeTooltip=()=>({
+    ...baseTooltip(),trigger:'axis',
+    formatter:ps=>{
+      let h=`<div style="font-size:11px;font-weight:600;margin-bottom:7px;color:${t2}">${ps[0].name}</div>`;
+      ps.forEach(p=>{
+        const v=isPct?`${p.value}%`:`¥ ${p.value.toLocaleString()} 万`;
+        h+=`<div style="display:flex;align-items:center;justify-content:space-between;gap:20px;margin:3px 0">
+          <span style="display:flex;align-items:center;gap:6px;color:${t2}">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color}"></span>${p.seriesName}
+          </span>
+          <span style="font-variant-numeric:tabular-nums;font-weight:600;color:${tc}">${v}</span>
+        </div>`;
+      });
+      return h;
+    }
+  });
+
+  if(trendType==='line'){
+    charts.trend.setOption({
+      backgroundColor:'transparent',
+      tooltip:makeTooltip(),
+      grid:{top:8,right:20,bottom:36,left:60},
+      xAxis:{...ax,type:'category',data:MONTHS,boundaryGap:false},
+      yAxis:{...ax,type:'value',axisLabel:{...ax.axisLabel,formatter:v=>isPct?`${v}%`:`${(v/10000).toFixed(1)}亿`}},
+      series:[
+        {name:'实际',type:'line',data:aData,smooth:true,symbol:'circle',symbolSize:5,
+          lineStyle:{color:vc(1),width:2},
+          itemStyle:{color:vc(1),borderWidth:2,borderColor:isDark?'#1C1C1E':'#fff'},
+          areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[
+            {offset:0,color:isDark?'rgba(64,128,255,0.22)':'rgba(22,100,255,0.12)'},
+            {offset:1,color:'rgba(22,100,255,0)'}
+          ]}}},
+        {name:'预算',type:'line',data:bData,smooth:true,symbol:'none',
+          lineStyle:{color:vc(2),width:1.5,type:'dashed',opacity:.8},itemStyle:{color:vc(2)}}
+      ]
+    },true);
+  } else {
+    charts.trend.setOption({
+      backgroundColor:'transparent',
+      tooltip:makeTooltip(),
+      grid:{top:8,right:20,bottom:36,left:60},
+      xAxis:{...ax,type:'category',data:MONTHS},
+      yAxis:{...ax,type:'value',axisLabel:{...ax.axisLabel,formatter:v=>isPct?`${v}%`:`${(v/10000).toFixed(1)}亿`}},
+      series:[
+        {name:'预算',type:'bar',data:bData,barWidth:'35%',
+          itemStyle:{color:isDark?'rgba(70,209,255,0.25)':'rgba(26,198,255,0.2)',borderRadius:[3,3,0,0]}},
+        {name:'实际',type:'bar',data:aData,barWidth:'35%',barGap:'-100%',
+          itemStyle:{color:vc(1),borderRadius:[3,3,0,0],opacity:.9}}
+      ]
+    },true);
+  }
+}
+
+// ================================================================
+// DONUT / BAR TOP5
+// ================================================================
+function initDonut(){
+  charts.donut=echarts.init(document.getElementById('chart-donut'),null,{renderer:'canvas'});
+  window.addEventListener('resize',()=>charts.donut.resize());
+}
+function renderDonut(){
+  const isPct=mode==='pct';
+  const total=TOP5.reduce((s,d)=>s+d.value,0);
+  const palette=[vc(1),vc(2),vc(3),vc(4),vc(5)];
+  const cs=getComputedStyle(document.documentElement);
+  const t3=cs.getPropertyValue('--text-3').trim();
+  const t1=cs.getPropertyValue('--text-1').trim();
+
+  if(donutType==='pie'){
+    const data=TOP5.map((d,i)=>({
+      name:d.name,
+      value:isPct?+(d.value/total*100).toFixed(1):d.value,
+      itemStyle:{color:palette[i]}
+    }));
+    charts.donut.setOption({
+      backgroundColor:'transparent',
+      tooltip:{...baseTooltip(),formatter:p=>{
+        const v=isPct?`${p.value}%`:`¥ ${p.value.toLocaleString()} 万`;
+        return `<div style="font-weight:600;color:${p.color};margin-bottom:3px">${p.name}</div>
+                <div style="font-variant-numeric:tabular-nums;font-size:14px;font-weight:500">${v}</div>`;
+      }},
+      legend:{orient:'vertical',right:4,top:'middle',
+        textStyle:{color:t3,fontSize:11},icon:'circle',itemWidth:8,itemHeight:8,itemGap:10},
+      series:[{type:'pie',center:['36%','50%'],radius:['52%','74%'],data,
+        label:{show:true,position:'center',
+          formatter:()=>isPct?'支出\n占比':`${(total/10000).toFixed(2)}\n亿元合计`,
+          color:t1,fontSize:12,fontWeight:500,lineHeight:20},
+        labelLine:{show:false},emphasis:{scale:true,scaleSize:5}}]
+    },true);
+  } else {
+    const vals=TOP5.map(d=>isPct?+(d.value/total*100).toFixed(1):d.value);
+    charts.donut.setOption({
+      backgroundColor:'transparent',
+      tooltip:{...baseTooltip(),trigger:'axis',axisPointer:{type:'none'},
+        formatter:ps=>{
+          const p=ps[0];
+          const v=isPct?`${p.value}%`:`¥ ${p.value.toLocaleString()} 万`;
+          return `<div style="font-weight:600;color:${palette[p.dataIndex]};margin-bottom:3px">${p.name}</div>
+                  <div style="font-variant-numeric:tabular-nums;font-weight:600">${v}</div>`;
+        }},
+      grid:{top:8,right:64,bottom:16,left:108},
+      xAxis:{...axisStyle(),type:'value',axisLabel:{...axisStyle().axisLabel,formatter:v=>isPct?`${v}%`:`${v}万`}},
+      yAxis:{...axisStyle(),type:'category',data:TOP5.map(d=>d.name).reverse(),
+        axisLabel:{...axisStyle().axisLabel,width:100,overflow:'truncate'}},
+      series:[{type:'bar',data:vals.slice().reverse(),barWidth:12,
+        itemStyle:{borderRadius:[0,4,4,0],
+          color:p=>palette[TOP5.length-1-p.dataIndex]},
+        label:{show:true,position:'right',formatter:p=>isPct?`${p.value}%`:`${p.value}`,
+          color:t3,fontSize:10}}]
+    },true);
+  }
+}
+
+// ================================================================
+// BAR CHART with drill-down
+// ================================================================
+function initBar(){
+  charts.bar=echarts.init(document.getElementById('chart-bar'),null,{renderer:'canvas'});
+  charts.bar.on('click',params=>{
+    if(drillCat) return; // already drilling
+    if(params.componentType==='series' && params.seriesIndex===1){
+      const catName=params.name;
+      const cat=CATS.find(c=>c.name===catName);
+      if(cat && cat.sub && cat.sub.length) drillInto(catName);
+    }
+  });
+  window.addEventListener('resize',()=>charts.bar.resize());
+}
+function renderBar(){
+  const isPct=mode==='pct';
+  const ax=axisStyle();
+  const tc=getComputedStyle(document.documentElement).getPropertyValue('--text-3').trim();
+
+  let names, aVals, bVals;
+  if(drillCat){
+    const cat=CATS.find(c=>c.name===drillCat);
+    const sub=cat?cat.sub:[];
+    const sorted=[...sub].sort((a,b)=>b.actual-a.actual);
+    names=sorted.map(d=>d.name);
+    aVals=sorted.map(d=>isPct?+(d.actual/d.budget*100).toFixed(1):d.actual);
+    bVals=sorted.map(d=>isPct?100:d.budget);
+  } else {
+    const sorted=[...CATS].sort((a,b)=>b.actual-a.actual);
+    names=sorted.map(d=>d.name);
+    aVals=sorted.map(d=>isPct?+(d.actual/d.budget*100).toFixed(1):d.actual);
+    bVals=sorted.map(d=>isPct?100:d.budget);
+  }
+
+  const tooltipFn=ps=>{
+    let h=`<div style="font-size:11px;font-weight:600;margin-bottom:7px;color:${tc}">${ps[0].name}</div>`;
+    ps.forEach(p=>{
+      const v=isPct?`${p.value}%`:`¥ ${p.value.toLocaleString()} 万`;
+      h+=`<div style="display:flex;justify-content:space-between;gap:20px;margin:3px 0">
+        <span style="color:${tc}">${p.seriesName}</span>
+        <span style="font-variant-numeric:tabular-nums;font-weight:600">${v}</span>
+      </div>`;
+    });
+    return h;
+  };
+
+  const budgetColor=isDark?'rgba(64,128,255,0.2)':'rgba(22,100,255,0.15)';
+  const actualColor=p=>{
+    const r=isPct?p.value/100:(p.value/bVals[p.dataIndex]);
+    if(r>1)   return vc(3);
+    if(r>0.9) return vc(6);
+    return vc(1);
+  };
+
+  if(barDir==='h'){
+    charts.bar.setOption({
+      backgroundColor:'transparent',
+      tooltip:{...baseTooltip(),trigger:'axis',axisPointer:{type:'none'},formatter:tooltipFn},
+      grid:{top:8,right:64,bottom:36,left:106},
+      xAxis:{...ax,type:'value',axisLabel:{...ax.axisLabel,formatter:v=>isPct?`${v}%`:`${v}万`}},
+      yAxis:{...ax,type:'category',data:names,axisLabel:{...ax.axisLabel,width:100,overflow:'truncate'}},
+      series:[
+        {name:'年度预算',type:'bar',data:bVals,barWidth:10,z:1,itemStyle:{color:budgetColor,borderRadius:[0,4,4,0]}},
+        {name:'实际支出',type:'bar',data:aVals,barWidth:10,barGap:'-100%',z:2,
+          itemStyle:{borderRadius:[0,4,4,0],color:actualColor},
+          label:{show:true,position:'right',formatter:p=>isPct?`${p.value}%`:`${p.value}`,color:tc,fontSize:10},
+          cursor: drillCat ? 'default' : 'pointer'}
+      ]
+    },true);
+  } else {
+    charts.bar.setOption({
+      backgroundColor:'transparent',
+      tooltip:{...baseTooltip(),trigger:'axis',axisPointer:{type:'none'},formatter:tooltipFn},
+      grid:{top:16,right:16,bottom:60,left:48},
+      xAxis:{...ax,type:'category',data:names,axisLabel:{...ax.axisLabel,rotate:30,width:80,overflow:'truncate'}},
+      yAxis:{...ax,type:'value',axisLabel:{...ax.axisLabel,formatter:v=>isPct?`${v}%`:`${v}万`}},
+      series:[
+        {name:'年度预算',type:'bar',data:bVals,barWidth:'30%',z:1,itemStyle:{color:budgetColor,borderRadius:[3,3,0,0]}},
+        {name:'实际支出',type:'bar',data:aVals,barWidth:'30%',barGap:'-100%',z:2,
+          itemStyle:{borderRadius:[3,3,0,0],color:actualColor},
+          cursor: drillCat ? 'default' : 'pointer'}
+      ]
+    },true);
+  }
+}
+
+// ================================================================
+// REVENUE CHART
+// ================================================================
+function initRev(){
+  charts.rev=echarts.init(document.getElementById('chart-rev'),null,{renderer:'canvas'});
+  window.addEventListener('resize',()=>charts.rev.resize());
+}
+function renderRev(){
+  const isPct=mode==='pct';
+  const ax=axisStyle();
+  const pctify=(arr,base)=>arr.map((v,i)=>+(v/base[i]*100).toFixed(1));
+  const rA=isPct?pctify(revActual,revBudget):revActual;
+  const rB=isPct?revBudget.map(()=>100):revBudget;
+  const eA=isPct?pctify(expActual,expBudget):expActual;
+  const eB=isPct?expBudget.map(()=>100):expBudget;
+  const tc2=tooltipStyle().t2;
+
+  const ttFn=ps=>{
+    let h=`<div style="font-size:11px;font-weight:600;margin-bottom:7px;color:${tc2}">${ps[0].name}</div>`;
+    ps.forEach(p=>{
+      const v=isPct?`${p.value}%`:`${p.value}亿`;
+      h+=`<div style="display:flex;align-items:center;justify-content:space-between;gap:20px;margin:3px 0">
+        <span style="display:flex;align-items:center;gap:6px;color:${tc2}">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color}"></span>${p.seriesName}
+        </span>
+        <span style="font-variant-numeric:tabular-nums;font-weight:600">${v}</span>
+      </div>`;
+    });
+    return h;
+  };
+
+  if(revType==='line'){
+    charts.rev.setOption({
+      backgroundColor:'transparent',
+      tooltip:{...baseTooltip(),trigger:'axis',formatter:ttFn},
+      legend:{show:false},
+      grid:{top:8,right:20,bottom:36,left:48},
+      xAxis:{...ax,type:'category',data:MONTHS,boundaryGap:false},
+      yAxis:{...ax,type:'value',axisLabel:{...ax.axisLabel,formatter:v=>isPct?`${v}%`:`${v}亿`}},
+      series:[
+        {name:'净收入-实际',type:'line',data:rA,smooth:true,symbol:'none',
+          lineStyle:{color:vc(4),width:2},
+          areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[
+            {offset:0,color:isDark?'rgba(82,217,138,0.18)':'rgba(60,199,128,0.1)'},
+            {offset:1,color:'rgba(60,199,128,0)'}]}}},
+        {name:'净收入-预算',type:'line',data:rB,smooth:true,symbol:'none',lineStyle:{color:vc(4),width:1.5,type:'dashed',opacity:.5}},
+        {name:'成本-实际', type:'line',data:eA,smooth:true,symbol:'none',lineStyle:{color:vc(3),width:2}},
+        {name:'成本-预算', type:'line',data:eB,smooth:true,symbol:'none',lineStyle:{color:vc(3),width:1.5,type:'dashed',opacity:.5}},
+      ]
+    },true);
+  } else {
+    charts.rev.setOption({
+      backgroundColor:'transparent',
+      tooltip:{...baseTooltip(),trigger:'axis',formatter:ttFn},
+      legend:{show:false},
+      grid:{top:8,right:20,bottom:36,left:48},
+      xAxis:{...ax,type:'category',data:MONTHS},
+      yAxis:{...ax,type:'value',axisLabel:{...ax.axisLabel,formatter:v=>isPct?`${v}%`:`${v}亿`}},
+      series:[
+        {name:'净收入-预算',type:'bar',data:rB,barWidth:'18%',itemStyle:{color:isDark?'rgba(82,217,138,0.25)':'rgba(60,199,128,0.15)',borderRadius:[3,3,0,0]}},
+        {name:'净收入-实际',type:'bar',data:rA,barWidth:'18%',barGap:'-100%',itemStyle:{color:vc(4),borderRadius:[3,3,0,0]}},
+        {name:'成本-预算',  type:'bar',data:eB,barWidth:'18%',itemStyle:{color:isDark?'rgba(255,159,46,0.25)':'rgba(255,138,0,0.15)',borderRadius:[3,3,0,0]}},
+        {name:'成本-实际',  type:'bar',data:eA,barWidth:'18%',barGap:'-100%',itemStyle:{color:vc(3),borderRadius:[3,3,0,0]}},
+      ]
+    },true);
+  }
+}
+
+// ================================================================
+// TABLE
+// ================================================================
+function renderTable(){
+  const isPct=mode==='pct';
+  document.getElementById('tbl-body').innerHTML=[...CATS].sort((a,b)=>b.actual-a.actual).map(d=>{
+    const rate=(d.actual/d.budget*100).toFixed(1);
+    const pct=Math.min(parseFloat(rate),140);
+    const fc=pct>100?'var(--vc-3)':pct>90?'var(--vc-6)':'var(--vc-1)';
+    const dotC=pct>100?'var(--c-neg)':pct>90?'var(--c-warn)':'var(--c-up)';
+    const aD=isPct?`${rate}%`:`${d.actual.toLocaleString()}万`;
+    const bD=isPct?`100%`:`${d.budget.toLocaleString()}万`;
+    return `<tr>
+      <td>${d.name}</td>
+      <td class="mono" style="text-align:right">${aD}</td>
+      <td class="mono" style="text-align:right;color:var(--text-3)">${bD}</td>
+      <td><div class="pct-row">
+        <div class="pct-track"><div class="pct-fill" style="width:${Math.min(pct,100)}%;background:${fc}"></div></div>
+        <span class="mono" style="font-size:11px;color:var(--text-3);white-space:nowrap">${rate}%</span>
+        <span class="status-dot" style="background:${dotC}"></span>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ================================================================
+// KPI
+// ================================================================
+function updateKPI(){
+  const isPct=mode==='pct';
+  const tB=10094+8012,tA=8960+7507;
+  const rate=(tA/tB*100).toFixed(1);
+  document.getElementById('k-budget').innerHTML=isPct?`100<span class="unit">%</span>`:`1.81<span class="unit">亿</span>`;
+  document.getElementById('k-actual').innerHTML=isPct?`${rate}<span class="unit">%</span>`:`1.65<span class="unit">亿</span>`;
+  document.getElementById('k-rate').innerHTML  =`${rate}<span class="unit">%</span>`;
+  document.getElementById('k-margin').innerHTML=`99.0<span class="unit">%</span>`;
+}
+
+// ================================================================
+// CSV DOWNLOAD
+// ================================================================
+function downloadCSV(){
+  const rows=[
+    ['维度','科目','月份','实际（万元）','预算（万元）','执行率(%)'],
+    // 月度趋势
+    ...MONTHS.map((m,i)=>[
+      '月度趋势','成本合计',m,costActual[i],costBudget[i],
+      (costActual[i]/costBudget[i]*100).toFixed(1)
+    ]),
+    // 大类科目
+    ...CATS.map(c=>[
+      '大类科目',c.name,'1-2月合计',c.actual,c.budget,
+      (c.actual/c.budget*100).toFixed(1)
+    ]),
+    // Top5
+    ...TOP5.map(d=>['Top5支出',d.name,'1-2月合计',d.value,'—','—']),
+    // 净收入
+    ...MONTHS.map((m,i)=>[
+      '净收入','净收入',m,(revActual[i]*10000).toFixed(0),(revBudget[i]*10000).toFixed(0),
+      (revActual[i]/revBudget[i]*100).toFixed(1)
+    ]),
+  ];
+  const csv='\uFEFF'+rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='集团预实分析数据_2026.csv';
+  a.click();
+}
+
+// ================================================================
+// COPY INSIGHT
+// ================================================================
+function copyInsight(){
+  const text = '核心结论 · 2026年1–2月\n· 1–2月累计实际支出1.65亿元，预算执行率91.2%，整体低于预算，经营利润率维持高位99.0%，财务健康。\n· 税金及附加是最大支出项（7,478万），实际超出预算32%，需重点关注；人力成本执行率仅81%，主要受春节招聘节奏影响。';
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    const icon=document.getElementById('copy-icon');
+    btn.classList.add('copied');
+    icon.innerHTML='<polyline points="20 6 9 17 4 12"/>';
+    setTimeout(()=>{
+      btn.classList.remove('copied');
+      icon.innerHTML='<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+    },2000);
+  });
+}
+
+// ================================================================
+// DOWNLOAD DROPDOWN
+// ================================================================
+function toggleDlMenu(e){
+  e.stopPropagation();
+  document.getElementById('dl-menu').classList.toggle('open');
+}
+function closeDlMenu(){
+  document.getElementById('dl-menu').classList.remove('open');
+}
+document.addEventListener('click',()=>closeDlMenu());
+
+// ================================================================
+// SAVE AS IMAGE
+// ================================================================
+function saveAsImage(){
+  // Stitch all 4 ECharts canvases into one PNG via an offscreen canvas
+  const ids=['chart-trend','chart-donut','chart-bar','chart-rev'];
+  const canvases=ids.map(id=>document.getElementById(id).querySelector('canvas')).filter(Boolean);
+  if(!canvases.length){alert('图表尚未渲染，请稍后重试');return;}
+
+  const padding=24, gap=16;
+  const totalW = Math.max(...canvases.map(c=>c.width));
+  const totalH = canvases.reduce((s,c)=>s+c.height,0) + padding*2 + gap*(canvases.length-1);
+  const out=document.createElement('canvas');
+  out.width=totalW+padding*2; out.height=totalH;
+  const ctx=out.getContext('2d');
+  ctx.fillStyle=isDark?'#000000':'#F5F5F7';
+  ctx.fillRect(0,0,out.width,out.height);
+  let y=padding;
+  canvases.forEach((c,i)=>{
+    ctx.drawImage(c,padding,y);
+    y+=c.height+(i<canvases.length-1?gap:0);
+  });
+  const a=document.createElement('a');
+  a.href=out.toDataURL('image/png');
+  a.download='集团预实分析_2026.png';
+  a.click();
+}
+
+// ================================================================
+// INIT
+// ================================================================
+function updateAll(){
+  updateKPI();renderTrend();renderDonut();renderBar();renderRev();renderTable();
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const now=new Date();
+  document.getElementById('today-date').textContent=
+    `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  initTrend();initDonut();initBar();initRev();updateAll();
+});
+</script>
+</body>
+</html>
